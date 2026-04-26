@@ -1,0 +1,221 @@
+<html>
+<head>
+<title>TaskForge - Project & Task Manager</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        transition: 0.3s;
+    }
+
+    :root {
+        --bg: #ffffff;
+        --card: #f6f6f6;
+        --text: #111;
+    }
+
+    .dark {
+        --bg: #121212;
+        --card: #1f1f1f;
+        --text: #e0e0e0;
+    }
+
+    header {
+        padding: 15px;
+        background: #0077cc;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .container { padding: 20px; }
+
+    .task-form, .task-list, .filters, .dashboard {
+        background: var(--card);
+        padding: 15px;
+        margin-bottom: 20px;
+        border-radius: 8px;
+    }
+
+    input, select, button, textarea {
+        padding: 8px;
+        margin: 5px 0;
+        border-radius: 5px;
+        width: 100%;
+        border: 1px solid #ccc;
+    }
+
+    .task {
+        padding: 12px;
+        margin: 10px 0;
+        background: white;
+        color: black;
+        border-radius: 6px;
+        cursor: grab;
+    }
+
+    .task h3 { margin: 0; }
+    .task small { color: #444; }
+
+    .task button {
+        width: auto;
+        margin-right: 5px;
+    }
+
+    canvas { width: 100%; max-width: 400px; }
+
+    @media (min-width: 800px) {
+        .row { display: flex; gap: 20px; }
+        .half { flex: 1; }
+    }
+</style>
+</head>
+
+<body>
+
+<header>
+    <h2>TaskForge</h2>
+    <button id="toggleMode">Dark / Light Mode</button>
+</header>
+
+<div class="container">
+
+    <!-- Dashboard -->
+    <div class="dashboard">
+        <h3>Project Progress</h3>
+        <canvas id="progressChart"></canvas>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters">
+        <h3>Search / Filter / Sort</h3>
+        <input id="search" placeholder="Search tasks...">
+        <select id="filterStatus">
+            <option value="">Filter by status</option>
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+        </select>
+        <select id="sort">
+            <option value="">Sort by</option>
+            <option value="priority">Priority</option>
+            <option value="date">Deadline</option>
+        </select>
+    </div>
+
+    <!-- Task Form -->
+    <div class="task-form">
+        <h3>Create / Edit Task</h3>
+        <input id="title" placeholder="Task Title">
+        <textarea id="desc" placeholder="Task Description"></textarea>
+        <input id="deadline" type="date">
+        <input id="member" placeholder="Assign to member">
+        <select id="priority">
+            <option value="1">High Priority</option>
+            <option value="2">Medium Priority</option>
+            <option value="3">Low Priority</option>
+        </select>
+        <select id="status">
+            <option>Pending</option>
+            <option>In Progress</option>
+            <option>Completed</option>
+        </select>
+
+        <label>Attach File:</label>
+        <input type="file">
+
+        <label>Comments:</label>
+        <textarea placeholder="Add comment..."></textarea>
+
+        <button id="addTask">Add Task</button>
+    </div>
+
+    <!-- Task List -->
+    <div class="task-list" id="taskList">
+        <h3>Tasks</h3>
+        <p>Drag tasks to reorder (prioritization)</p>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    let tasks = [];
+    const list = document.getElementById("taskList");
+
+    function updateChart() {
+        let completed = tasks.filter(t => t.status === "Completed").length;
+        let pending = tasks.length - completed;
+        
+        new Chart(document.getElementById("progressChart"), {
+            type: "pie",
+            data: {
+                labels: ["Completed", "Pending"],
+                datasets: [{ data: [completed, pending] }]
+            }
+        });
+    }
+
+    function renderTasks() {
+        list.innerHTML = "<h3>Tasks</h3>";
+        tasks.forEach((t, i) => {
+            let div = document.createElement("div");
+            div.className = "task";
+            div.draggable = true;
+
+            div.innerHTML = `
+                <h3>${t.title}</h3>
+                <small>Status: ${t.status}</small><br>
+                <small>Deadline: ${t.deadline}</small><br>
+                <small>Assigned to: ${t.member}</small><br><br>
+                <button onclick="removeTask(${i})">Delete</button>
+            `;
+
+            div.addEventListener("dragstart", e => {
+                e.dataTransfer.setData("index", i);
+            });
+
+            div.addEventListener("drop", e => {
+                let from = e.dataTransfer.getData("index");
+                let temp = tasks[from];
+                tasks[from] = tasks[i];
+                tasks[i] = temp;
+                renderTasks();
+            });
+
+            div.addEventListener("dragover", e => e.preventDefault());
+
+            list.appendChild(div);
+        });
+
+        updateChart();
+    }
+
+    document.getElementById("addTask").onclick = () => {
+        tasks.push({
+            title: title.value,
+            desc: desc.value,
+            deadline: deadline.value,
+            member: member.value,
+            priority: priority.value,
+            status: status.value
+        });
+        renderTasks();
+    };
+
+    function removeTask(i) {
+        tasks.splice(i, 1);
+        renderTasks();
+    }
+
+    document.getElementById("toggleMode").onclick = () => {
+        document.body.classList.toggle("dark");
+    };
+</script>
+
+</body>
+</html>
